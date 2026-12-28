@@ -68,6 +68,7 @@ option{color:var(--cream);background:var(--wood)}
 #gl{--h:min(72vh,860px);position:relative;width:min(100%,860px);height:var(--h);margin:18px auto 24px;border-radius:10px;box-shadow:0 0 0 2px #140b05,0 0 0 4px var(--brass),0 0 0 11px #452b19,0 0 0 12px #140b05,0 18px 40px 6px rgba(0,0,0,.65)}
 #gl.big{width:min(100%,1240px)}
 #gl canvas{display:block;border-radius:10px;touch-action:none}
+#gl[data-g=mj] canvas{-webkit-tap-highlight-color:transparent}
 #gl::after{content:"";position:absolute;inset:0;z-index:1;border-radius:10px;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(0,0,0,.32) 100%)}
 #gl.lq::after,#gl[data-sky="2"]::after{display:none}
 /* 時段：整頁的色調（早晨的陽光 --am、夜晚的暗影 --pm，中午都是 0）寫在頁面背景裡，不另外疊半透明的圖層，文字才不會變糊；
@@ -195,12 +196,23 @@ body[data-sky="2"]{--pm:1}
  #gl[data-g=tx] #mjb button{padding:3px 5px;font-size:13.5px}
  #gl[data-g=mj] #mr,#gl[data-g=dt] #mr,#gl[data-g=hp] #mr{right:0;top:auto;bottom:calc(100% + 6px)}
  #gl[data-g=mj] #lg,#gl[data-g=dt] #lg,#gl[data-g=hp] #lg{max-width:calc(100% - 118px)}
- #gl[data-g=mj] #mjb button{padding:5px 11px;font-size:14px}
+ /* 麻將的按鈕、紀錄和「重新開局」都在手牌上面；直放時，手牌頂端離畫面底部是高的一半減掉寬的 35% */
+ #gl[data-g=mj] .dock{padding-bottom:calc(var(--h)*.5 - 35% - 2px)}
+ /* 越窄的手機，按鈕左右留白越少，三種吃法加上「過」才排得進一排；超過四個按鈕時再小一點 */
+ #gl[data-g=mj] #mjb button{min-width:44px;padding:5px clamp(4px,(100vw - 330px)/6,11px);font-size:min(14px,3.9vw)}
+ #gl[data-g=mj] .full #mjb{gap:5px}
+ #gl[data-g=mj] .full #mjb button{padding:5px 4px;font-size:12.5px}
  #gl[data-g=mj] .full #lg,#gl[data-g=mj] .full #mr{display:none}
  #mp #mr{width:70px;height:70px;font-size:14px}
  #gl.mat #toast{top:112px}
 }
-/* 接近正方形的小視窗（畫面的寬是高的 0.9 倍以上）：麻將的擺法和電腦一樣，按鈕也放在手牌上面 */
+/* 很窄的手機：麻將的字框窄一點，才不會壓到左右兩家打出的牌 */
+@media(max-width:359px) and (min-height:501px){
+ #gl[data-g=mj] #lg{padding:4px 6px;font-size:11px}
+ #gl[data-g=mj] #mr{padding:4px 7px;font-size:12.5px}
+ #gl[data-g=mj] #mjb{gap:5px}
+}
+/* 接近正方形的小視窗（畫面的寬是高的 0.9 倍以上）：麻將的鏡頭開始往自己這邊移，手牌的高度要照電腦的算法 */
 @media(min-width:480px) and (max-width:599px) and (min-height:501px) and (min-aspect-ratio:81/125){#gl[data-g=mj] .dock{padding-bottom:calc(var(--h)*.21 - 4px)}}
 /* 沒有滑鼠的裝置不顯示鍵盤說明 */
 @media(hover:none){.rkc .kb{display:none}}
@@ -5510,6 +5522,8 @@ function r3() {
   $('#mb').style.display = $('#me').style.display = g == 'bj' ? '' : 'none';
   $('#un').style.display = PK(g) ? 'none' : '';
   $('#mjb').style.display = PK(g) ? 'flex' : 'none';
+  // 手機瀏覽器會把按鈕附近的觸控都算成按按鈕；麻將的按鈕就在手牌上面，牌桌自己也接點擊，點牌才不會變成喊胡
+  ren.domElement.onclick = g == 'mj' ? () => {} : null;
   $('#lv').style.display = [
     'chess', 'shogi', 'xiangqi', 'checkers', 'gomoku', 'reversi', 'go', 'mj', 'dt', 'tx', 'hp', 'mono', 'lu'
   ].includes(g)
@@ -5564,9 +5578,8 @@ const farthest = () => (SHOW.has(g) ? 45 : Math.max(45, reach() * 1.2));
 
 // 麻將自己的花牌和吃、碰、槓的牌擺在手牌前面。手機直放時鏡頭退得夠遠，本來就看得到；
 // 電腦和橫放的手機要把鏡頭往自己這邊移 lean() 格，整張桌子往上，這一列才不會掉到畫面下面。
-// 0.9 和樣式表裡「接近正方形的小視窗」是同一個界線，要改就一起改
-const upright = () => cam.aspect < 0.9,
-  lean = () => (g == 'mj' ? Math.max(0, 7.05 - reach() * 0.36) : 0);
+// 按鈕在手牌上面多高寫在樣式表裡（麻將的 .dock），這裡或 reach() 改了要一起改
+const lean = () => (g == 'mj' ? Math.max(0, 7.05 - reach() * 0.36) : 0);
 
 function cam0() {
   if (!ren) return;
@@ -7799,10 +7812,9 @@ function B10() {
         G.add(o);
       }
     }
-    // 花牌往左排，吃、碰、槓的牌往右排；平躺的牌會反光，所以電腦和橫放的手機把自己這一列立起來，字才看得清楚
+    // 花牌往左排，吃、碰、槓的牌往右排；平躺的牌會反光，所以自己這一列立起來，字才看得清楚
     const row = new T.Group(),
-      own = p == 0 && !upright(),
-      tilt = own ? 1 : 0, // 立起來幾弧度
+      tilt = p == 0 ? 1 : 0, // 立起來幾弧度
       put = (t, x, k, y, back) => {
         const o = mt(t, 1);
         o.rotation.x = (back ? Math.PI / 2 : -Math.PI / 2) + tilt;
@@ -7810,7 +7822,7 @@ function B10() {
         o.position.set(x, y * Math.cos(tilt) + 0.39 * k * Math.sin(tilt), 0);
         row.add(o);
       };
-    row.position.set(0, TY, own ? 6.65 : 6.95);
+    row.position.set(0, TY, p == 0 ? 6.65 : 6.95);
     G.add(row);
     let u = 1.2;
     s.m[p].forEach(m => {
@@ -7821,9 +7833,9 @@ function B10() {
       u += 0.25;
     });
     s.fl[p].forEach((t, i) => put(t, -1.2 - i * 0.43, 0.7, 0.135));
-    // 自己這一列太長就往左移，還是放不下才縮小；half 是畫面中央往旁邊看得到幾格，手機直放時是 5 格
+    // 自己這一列太長就往左移，還是放不下才縮小；half 是畫面中央往旁邊看得到幾格
     if (p == 0) {
-      const half = own ? reach() * cam.aspect * 0.28 : 5,
+      const half = reach() * cam.aspect * 0.28,
         l = -1 - s.fl[0].length * 0.43,
         r = u - 0.5,
         k = Math.min(1, (half * 2) / (r - l));
@@ -9609,7 +9621,7 @@ const lbtex = t => {
   x.font = 'bold 60px "Noto Sans TC",sans-serif';
   x.textAlign = 'center';
   x.textBaseline = 'middle';
-  x.fillText(t, 512, 70);
+  x.fillText(t, 512, 70, 976); // 字太多就壓窄，頭尾才不會被切掉
   const tx = new T.CanvasTexture(k);
   tx.encoding = T.sRGBEncoding;
   return tx;
